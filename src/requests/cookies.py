@@ -254,12 +254,6 @@ class RequestsCookieJar(cookielib.CookieJar, MutableMapping):
         if value is None:
             value = ""
 
-        # Enforce name-based uniqueness for dict-like semantics: remove any
-        # existing cookies with this name before adding the new one.  This
-        # prevents CookieConflictError on subsequent get()/[] lookups and
-        # keeps the jar consistent with MutableMapping expectations.
-        remove_cookie_by_name(self, name)
-
         if isinstance(value, Morsel):
             c = morsel_to_cookie(value)
         else:
