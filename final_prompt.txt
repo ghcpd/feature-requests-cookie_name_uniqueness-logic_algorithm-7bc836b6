@@ -1,0 +1,52 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: psf/requests
+- Local repo: /tmp/bugbash_feature-requests-cookie_name_uniqueness-logic_algorithm-7bc836b6_claude-sonnet-4.6_txl0byxq/repo  (read & edit files here)
+- Docker container: bugbash-5c9daf08  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Cookies with same name on different domains are being overwritten
+
+After upgrading to the latest version of requests, I'm running into an issue where my cookie jar seems to lose cookies when I set the same cookie name on different domains.
+
+I work with a microservices architecture where several of our internal APIs all set a session cookie called `session_id`, but obviously each service has its own domain (e.g., `auth.example.com`, `api.example.com`, `cdn.example.com`). Previously I could store all of these in a single `RequestsCookieJar` and they'd coexist just fine since they're on different domains.
+
+Now after the upgrade, it seems like only the last cookie set survives. So if I set `session_id` for `auth.example.com` and then set `session_id` for `api.example.com`, the first one disappears. My jar only has one cookie instead of two.
+
+This is breaking our whole auth flow because when we make requests to the auth service, the session cookie is missing — it got wiped out when we stored the API service's cookie.
+
+I also noticed that iterating over the jar with `.items()` only shows one entry where there used to be two. And calling `.get()` with a specific domain used to work fine for disambiguating, but now there's nothing to disambiguate because the other cookie is just gone.
+
+I'm on Python 3.11, requests latest from pip. Not sure if maybe something changed with how Python's http.cookiejar works in a recent update? Or maybe there's some new cookie RFC compliance thing that changed the behavior? It used to work perfectly in the previous version.
+
+This seems like a pretty fundamental regression — lots of real-world applications deal with same-named cookies across different domains.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-5c9daf08 bash -c "cd /repo && pip install -e '.[socks]' && pip install pytest pytest-httpbin trustme"
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-requests-cookie_name_uniqueness-logic_algorithm-7bc836b6_claude-sonnet-4.6_txl0byxq/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-5c9daf08 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_cookie_duplicate_names_different_domains tests/test_requests.py::TestRequests::test_cookie_duplicate_names_raises_cookie_conflict_error -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-requests-cookie_name_uniqueness-logic_algorithm-7bc836b6_claude-sonnet-4.6_txl0byxq/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-requests-cookie_name_uniqueness-logic_algorithm-7bc836b6_claude-sonnet-4.6_txl0byxq/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-5c9daf08 bash -c "cd /repo && python3 -m pytest tests/test_requests.py::TestRequests::test_cookie_duplicate_names_different_domains tests/test_requests.py::TestRequests::test_cookie_duplicate_names_raises_cookie_conflict_error -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-requests-cookie_name_uniqueness-logic_algorithm-7bc836b6_claude-sonnet-4.6_txl0byxq/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
